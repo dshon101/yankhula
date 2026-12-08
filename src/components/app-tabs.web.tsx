@@ -34,8 +34,11 @@ export default function AppTabs() {
 }
 
 export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
+  // expo-router types `ref` as `Ref<View>` (the component) instead of the
+  // instance type. Drop it from the spread and let Pressable handle the ref.
+  const pressableProps: Omit<TabTriggerSlotProps, 'ref'> = props;
   return (
-    <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
+    <Pressable {...pressableProps} style={({ pressed }) => pressed && styles.pressed}>
       <ThemedView
         type={isFocused ? 'backgroundSelected' : 'backgroundElement'}
         style={styles.tabButtonView}>

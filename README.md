@@ -1,56 +1,87 @@
-# Welcome to your Expo app 👋
+# Yankhula
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+English ↔ Nyanja voice and text translator. Speak or type a phrase, get a
+translation, and hear it read back. Built with Expo Router for iOS, Android and
+web.
 
-## Get started
+## Architecture
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+Expo app (this repo)  ──HTTPS──▶  yankhula-server  ──▶  Google Gemini
+  speech → text                     auth, limits,
+  text → translation                validation
+  translation → speech
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+- **App:** `src/` — Expo Router screens and components.
+- **Secure API client:** `src/lib/translate.ts` — the only place that talks to the network.
+- **API server:** `../yankhula-server` — Express proxy that holds the Gemini key.
 
-### Other setup steps
+## Getting started
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npm install
+cp .env.example .env   # PowerShell: Copy-Item .env.example .env
+npx expo start
+```
 
-## Learn more
+Set at minimum:
 
-To learn more about developing your project with Expo, look at the following resources:
+```env
+EXPO_PUBLIC_API_URL=https://yankhula-server.onrender.com
+EXPO_PUBLIC_API_KEY=            # must match API_KEY on the server
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+`EXPO_PUBLIC_*` values are embedded in the app bundle at build time. They are
+**public** — never put a real secret there. See [SECURITY.md](./SECURITY.md).
 
-## Join the community
+## Scripts
 
-Join our community of developers creating universal apps.
+| Command | What it does |
+| --- | --- |
+| `npm start` | Start the Expo dev server |
+| `npm run android` / `npm run ios` / `npm run web` | Open a target |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | `expo lint` |
+| `npm test` | Unit tests for the API client |
+| `npm run verify` | Typecheck + lint + tests |
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Run `npx expo-doctor` to check dependency and config health.
+
+## Adding packages
+
+Always let Expo resolve SDK-compatible versions:
+
+```bash
+npx expo install <package>
+```
+
+Do not install native libraries with plain `npm install`; after adding one, use
+a development build (`npx expo run:ios|android` or `eas build --profile development`).
+
+## Backend
+
+The server lives in `../yankhula-server`. Start it with:
+
+```bash
+cd ../yankhula-server
+npm install
+npm test
+npm start
+```
+
+It requires `GEMINI_API_KEY` and, in production, `API_KEY` and
+`ALLOWED_ORIGINS`. See `../yankhula-server/SECURITY.md`.
+
+## Deploying
+
+1. Deploy the server with `NODE_ENV=production`, `API_KEY`, and
+   `ALLOWED_ORIGINS` configured.
+2. Set `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_API_KEY` in the EAS build
+   environment (or a local `.env` for internal builds).
+3. Build with EAS: `npx eas-cli@latest build --profile production`.
+4. Work through the production checklist in [SECURITY.md](./SECURITY.md).
+
+## License
+
+See [LICENSE](./LICENSE).
